@@ -1,0 +1,87 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b0e14;
+  --color-panel: #131722;
+  --color-panel-border: #232838;
+  --color-accent: #4fb286;
+  --color-accent-dim: #2f6b50;
+  --color-risk: #e0715a;
+  --color-risk-medium: #d9a441;
+  --color-risk-low: #6b9e8a;
+  --color-ink-text: #e9eaee;
+  --color-muted: #8a90a2;
+
+  --font-display: "Fraunces", serif;
+  --font-body: "Inter", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+}
+
+body {
+  font-family: var(--font-body);
+}
+
+/* Styling for rendered Markdown coming back from the model - react-markdown
+   turns **bold**, ### headers, etc. into real HTML elements; these rules
+   just make those elements match our dark theme instead of using
+   unstyled browser defaults (which assume a white background). */
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.markdown-content h1 { font-size: 1.25rem; }
+.markdown-content h2 { font-size: 1.1rem; }
+.markdown-content h3 {
+  font-size: 1rem;
+  color: var(--color-accent);
+}
+
+.markdown-content strong {
+  color: var(--color-ink-text);
+  font-weight: 600;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+  padding-left: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.markdown-content ul { list-style-type: disc; }
+.markdown-content ol { list-style-type: decimal; }
+
+.markdown-content li { margin-bottom: 0.25rem; }
+
+.markdown-content p { margin-bottom: 0.5rem; }
+
+.markdown-content hr {
+  border: none;
+  border-top: 1px solid var(--color-panel-border);
+  margin: 1rem 0;
+}
+
+.markdown-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+}
+
+.markdown-content th,
+.markdown-content td {
+  border: 1px solid var(--color-panel-border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.markdown-content th {
+  background-color: var(--color-ink);
+  color: var(--color-accent);
+  font-weight: 600;
+}
