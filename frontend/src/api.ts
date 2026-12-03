@@ -1,4 +1,15 @@
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
+// Render supplies the backend's bare hostname (no scheme) when this is
+// wired up between services in render.yaml, and pasted-in URLs often carry
+// a trailing slash - both would produce broken request URLs, so the value
+// is normalized once here instead of at every call site.
+function resolveBackendUrl(): string {
+  const raw = (import.meta.env.VITE_BACKEND_URL || "").trim();
+  if (!raw) return "http://localhost:8000";
+  const withScheme = raw.includes("://") ? raw : `https://${raw}`;
+  return withScheme.replace(/\/+$/, "");
+}
+
+const BACKEND_URL = resolveBackendUrl();
 
 // --- Token storage ---
 // This is a real app running in your own browser (not an in-chat preview),

@@ -49,7 +49,26 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(title="Contract Analyzer - Phase 7")
 
 allowed_origins_raw = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173")
-allowed_origins = [origin.strip() for origin in allowed_origins_raw.split(",")]
+
+
+def _normalize_origin(raw: str) -> str:
+    """
+    CORS matching is an exact string comparison, so "example.com/" and
+    "example.com" are two different things to the browser. Hosting
+    dashboards hand out values in all of these shapes, so they're
+    normalized here rather than trusting whatever got pasted in.
+    """
+    origin = raw.strip().rstrip("/")
+    if origin and "://" not in origin:
+        origin = f"https://{origin}"
+    return origin
+
+
+allowed_origins = [
+    origin
+    for origin in (_normalize_origin(part) for part in allowed_origins_raw.split(","))
+    if origin
+]
 
 app.add_middleware(
     CORSMiddleware,

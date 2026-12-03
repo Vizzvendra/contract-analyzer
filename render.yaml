@@ -1,0 +1,82 @@
+# Render Blueprint - deploys the whole app from this one file.
+#
+# It creates two services:
+#   1. contract-analyzer-api  - the FastAPI backend (Python web service)
+#   2. contract-analyzer-web  - the React frontend (static site)
+#
+# The database is NOT defined here on purpose. Render's free Postgres is
+# deleted 30 days after creation, which would take every uploaded contract
+# and user account with it. Neon's free Postgres has no such expiry and
+# ships pgvector, so the DATABASE_URL is supplied manually instead (see
+# DEPLOY.md).
+
+services:
+  # ---------------------------------------------------------------- backend
+  - type: web
+    name: contract-analyzer-api
+    runtime: python
+    plan: free
+    region: oregon
+    rootDir: backend
+    # The embedding model (~130MB) is downloaded once at build time rather
+    # than on the first request, so a cold start doesn't hang for a minute
+    # fetching it. FASTEMBED_CACHE_PATH below points at the same folder at
+    # runtime, so it gets reused instead of re-downloaded.
+    buildCommand: >-
+      pip install --upgrade pip &&
+      pip install -r requirements.txt &&
+      python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='BAAI/bge-small-en-v1.5')"
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: FASTEMBED_CACHE_PATH
+        value: ./.fastembed_cache
+      # Paste the Neon connection string here in the Render dashboard.
+      - key: DATABASE_URL
+        sync: false
+      # Paste your key from console.groq.com here in the Render dashboard.
+      - key: GROQ_API_KEY
+        sync: false
+      # Render generates a strong random value - never commit a real one.
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      # Set this to the frontend's URL once it has deployed. It can't be
+      # wired automatically: the two services would reference each other
+      # in a cycle, which Render rejects.
+      - key: ALLOWED_ORIGINS
+        sync: false
+
+  # --------------------------------------------------------------- frontend
+  - type: web
+    name: contract-analyzer-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22.17.0"
+      # Vite bakes env vars in at build time, so this has to be present
+      # during the build, not at runtime. Render fills it with the API
+      # service's hostname; the frontend adds the https:// prefix itself.
+      - key: VITE_BACKEND_URL
+        fromService:
+          type: web
+          name: contract-analyzer-api
+          property: host
+    routes:
+      # React Router handles the URLs client-side, so every path that isn't
+      # a real file has to serve index.html - otherwise a refresh on
+      # /dashboard returns a 404 from the CDN.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff

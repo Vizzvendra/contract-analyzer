@@ -14,7 +14,16 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL not found. Check your .env file.")
 
-engine = create_engine(DATABASE_URL)
+# pool_pre_ping: a managed/serverless Postgres (Neon, and Render's free
+# tier) closes idle connections and can suspend the whole compute. Without
+# this, the first request after an idle period fails on a dead pooled
+# connection instead of transparently reconnecting.
+# pool_recycle: drop connections ourselves before the provider does.
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,
+    pool_recycle=300,
+)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
